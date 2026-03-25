@@ -1,0 +1,77 @@
+<main class="page">
+  <section class="panel">
+    <header class="panel-header">
+      <h1>Gold Price Tracker</h1>
+      <p>
+        Daily gold prices from the National Bank of Poland public API. Default view shows the last year.
+      </p>
+    </header>
+
+    <form class="filters" (submit)="$event.preventDefault()">
+      <label>
+        <span>Start date</span>
+        <input type="date" [formControl]="startControl" />
+      </label>
+      <label>
+        <span>End date</span>
+        <input type="date" [formControl]="endControl" />
+      </label>
+    </form>
+
+    @if (stats(); as currentStats) {
+      <section class="stats-grid">
+        <article>
+          <h2>Latest</h2>
+          <p>{{ currentStats.last | number: '1.2-2' }} PLN/g</p>
+        </article>
+        <article>
+          <h2>Change</h2>
+          <p [class.negative]="currentStats.change < 0">
+            {{ currentStats.change >= 0 ? '+' : '' }}{{ currentStats.change | number: '1.2-2' }} PLN
+          </p>
+        </article>
+        <article>
+          <h2>Change %</h2>
+          <p [class.negative]="currentStats.changePct < 0">
+            {{ currentStats.changePct >= 0 ? '+' : '' }}{{ currentStats.changePct | number: '1.2-2' }}%
+          </p>
+        </article>
+      </section>
+    }
+
+    <section class="chart-card">
+      @if (loading()) {
+        <div class="state">Loading data...</div>
+      } @else if (error()) {
+        <div class="state error">{{ error() }}</div>
+      } @else if (!points().length) {
+        <div class="state">No data in this range.</div>
+      } @else {
+        <div class="chart-wrap">
+          <div class="y-labels">
+            @for (label of yAxisLabels(); track $index) {
+              <span>{{ label }}</span>
+            }
+          </div>
+          <svg viewBox="0 0 900 360" preserveAspectRatio="none" class="chart">
+            <defs>
+              <linearGradient id="lineStroke" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f59e0b"></stop>
+                <stop offset="100%" stop-color="#fbbf24"></stop>
+              </linearGradient>
+            </defs>
+            @for (_ of [0, 1, 2, 3, 4]; track $index) {
+              <line [attr.y1]="16 + ($index * 82)" x1="24" [attr.y2]="16 + ($index * 82)" x2="876"></line>
+            }
+            <path [attr.d]="chartPath()"></path>
+          </svg>
+        </div>
+      }
+    </section>
+
+    <footer class="footer">
+      <span>Range: {{ activeRange().start }} to {{ activeRange().end }}</span>
+      <a href="https://api.nbp.pl/" target="_blank" rel="noopener">API: api.nbp.pl</a>
+    </footer>
+  </section>
+</main>
