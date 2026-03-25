@@ -1,32 +1,53 @@
-<main class="page">
-  <section class="panel">
-    <header class="panel-header">
-      <div class="panel-title-row">
-        <h1>Gold Price Tracker</h1>
-        <button type="button" class="theme-toggle" (click)="toggleTheme()">
+<main class="block min-h-dvh px-4 py-8">
+  <section
+    class="mx-auto max-w-[1100px] rounded-2xl border border-slate-200/90 bg-white/75 p-6 shadow-[0_14px_35px_rgba(0,0,0,0.08)] backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/75"
+  >
+    <header>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="m-0 text-[clamp(1.4rem,2.4vw,2rem)] font-semibold text-slate-900 dark:text-slate-100">
+          Gold Price Tracker
+        </h1>
+        <button
+          type="button"
+          class="cursor-pointer rounded-[0.65rem] border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 hover:brightness-[0.97] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+          (click)="toggleTheme()"
+        >
           {{ theme.isDark() ? 'Switch to light' : 'Switch to dark' }}
         </button>
       </div>
-      <p>
+      <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
         Gold spot prices from
-        <a href="https://metals.dev/" target="_blank" rel="noopener">Metals.dev</a>
+        <a class="text-slate-900 underline-offset-2 hover:underline dark:text-slate-100" href="https://metals.dev/" target="_blank" rel="noopener"
+          >Metals.dev</a
+        >
         (historical series in USD/troy oz via timeseries, converted with each day’s FX when needed). Default currency
         is LKR; default range is the last 30 days.
       </p>
     </header>
 
-    <form class="filters" (submit)="$event.preventDefault()">
-      <label>
-        <span>Start date</span>
-        <input type="date" [formControl]="store.startControl" />
+    <form class="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-3.5" (submit)="$event.preventDefault()">
+      <label class="grid gap-1.5">
+        <span class="text-sm text-slate-600 dark:text-slate-400">Start date</span>
+        <input
+          type="date"
+          class="rounded-[0.65rem] border border-slate-200 bg-white px-2.5 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          [formControl]="store.startControl"
+        />
       </label>
-      <label>
-        <span>End date</span>
-        <input type="date" [formControl]="store.endControl" />
+      <label class="grid gap-1.5">
+        <span class="text-sm text-slate-600 dark:text-slate-400">End date</span>
+        <input
+          type="date"
+          class="rounded-[0.65rem] border border-slate-200 bg-white px-2.5 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          [formControl]="store.endControl"
+        />
       </label>
-      <label class="filters-currency">
-        <span>Currency</span>
-        <select [formControl]="store.currencyControl">
+      <label class="col-span-1 grid max-w-full gap-1.5 sm:col-span-2 sm:max-w-[420px]">
+        <span class="text-sm text-slate-600 dark:text-slate-400">Currency</span>
+        <select
+          class="cursor-pointer rounded-[0.65rem] border border-slate-200 bg-white px-2.5 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          [formControl]="store.currencyControl"
+        >
           @for (opt of store.currencyOptions; track opt.code) {
             <option [value]="opt.code">{{ opt.label }}</option>
           }
@@ -35,42 +56,52 @@
     </form>
 
     @if (store.stats(); as currentStats) {
-      <section class="stats-grid">
-        <article>
-          <h2>Latest</h2>
-          <p>{{ currentStats.last | number: '1.2-2' }} {{ store.currencyControl.value }}/oz</p>
+      <section class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <article class="rounded-[0.85rem] border border-slate-200 bg-white p-3.5 dark:border-slate-600 dark:bg-slate-800/80">
+          <h2 class="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Latest</h2>
+          <p class="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100">
+            {{ currentStats.last | number: '1.2-2' }} {{ store.currencyControl.value }}/oz
+          </p>
         </article>
-        <article>
-          <h2>Change</h2>
-          <p [class.negative]="currentStats.change < 0">
+        <article class="rounded-[0.85rem] border border-slate-200 bg-white p-3.5 dark:border-slate-600 dark:bg-slate-800/80">
+          <h2 class="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Change</h2>
+          <p
+            class="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100"
+            [class.text-red-500]="currentStats.change < 0"
+          >
             {{ currentStats.change >= 0 ? '+' : '' }}{{ currentStats.change | number: '1.2-2' }}
             {{ store.currencyControl.value }}
           </p>
         </article>
-        <article>
-          <h2>Change %</h2>
-          <p [class.negative]="currentStats.changePct < 0">
+        <article class="rounded-[0.85rem] border border-slate-200 bg-white p-3.5 dark:border-slate-600 dark:bg-slate-800/80">
+          <h2 class="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Change %</h2>
+          <p
+            class="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100"
+            [class.text-red-500]="currentStats.changePct < 0"
+          >
             {{ currentStats.changePct >= 0 ? '+' : '' }}{{ currentStats.changePct | number: '1.2-2' }}%
           </p>
         </article>
       </section>
     }
 
-    <section class="chart-card">
+    <section
+      class="mt-4 min-h-[420px] rounded-[0.9rem] border border-slate-200 bg-white p-4 dark:border-slate-600 dark:bg-slate-800/80"
+    >
       @if (store.loading()) {
-        <div class="state">Loading data...</div>
+        <div class="grid h-[388px] place-content-center text-slate-500 dark:text-slate-400">Loading data...</div>
       } @else if (store.error()) {
-        <div class="state error">{{ store.error() }}</div>
+        <div class="grid h-[388px] place-content-center text-orange-500">{{ store.error() }}</div>
       } @else if (!store.points().length) {
-        <div class="state">No data in this range.</div>
+        <div class="grid h-[388px] place-content-center text-slate-500 dark:text-slate-400">No data in this range.</div>
       } @else {
-        <div class="chart-wrap">
-          <div class="y-labels">
+        <div class="grid h-[380px] grid-cols-[72px_1fr] gap-3 max-md:grid-cols-[56px_1fr]">
+          <div class="flex flex-col justify-between py-2 text-[0.82rem] text-slate-500 dark:text-slate-400">
             @for (label of store.yAxisLabels(); track $index) {
               <span>{{ label }}</span>
             }
           </div>
-          <svg viewBox="0 0 900 360" preserveAspectRatio="none" class="chart">
+          <svg viewBox="0 0 900 360" preserveAspectRatio="none" class="h-full w-full">
             <defs>
               <linearGradient id="lineStroke" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#f59e0b"></stop>
@@ -78,20 +109,39 @@
               </linearGradient>
             </defs>
             @for (_ of [0, 1, 2, 3, 4]; track $index) {
-              <line [attr.y1]="16 + ($index * 82)" x1="24" [attr.y2]="16 + ($index * 82)" x2="876"></line>
+              <line
+                class="stroke-slate-200 dark:stroke-slate-600"
+                stroke-width="1"
+                [attr.y1]="16 + ($index * 82)"
+                x1="24"
+                [attr.y2]="16 + ($index * 82)"
+                x2="876"
+              ></line>
             }
-            <path [attr.d]="store.chartPath()"></path>
+            <path
+              fill="none"
+              stroke="url(#lineStroke)"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              [attr.d]="store.chartPath()"
+            ></path>
           </svg>
         </div>
       }
     </section>
 
-    <footer class="footer">
-      <span
-        >Range: {{ store.activeRange().start }} to {{ store.activeRange().end }} ·
-        {{ store.currencyControl.value }}/oz</span
+    <footer class="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
+      <span>
+        Range: {{ store.activeRange().start }} to {{ store.activeRange().end }} · {{ store.currencyControl.value }}/oz
+      </span>
+      <a
+        class="text-slate-900 underline-offset-2 hover:underline dark:text-slate-100"
+        href="https://metals.dev/docs"
+        target="_blank"
+        rel="noopener"
+        >Metals.dev documentation</a
       >
-      <a href="https://metals.dev/docs" target="_blank" rel="noopener">Metals.dev documentation</a>
     </footer>
   </section>
 </main>

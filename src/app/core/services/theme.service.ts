@@ -32,7 +32,8 @@ export class ThemeService {
   }
 
   private applyDomTheme(theme: 'light' | 'dark'): void {
-    this.document.documentElement.setAttribute('data-theme', theme);
+    const root = this.document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
     localStorage.setItem(STORAGE_KEY, theme);
   }
 }

@@ -5,7 +5,8 @@ Single-page Angular app that visualizes historical gold prices over time.
 - Data source: [Metals.dev](https://metals.dev/) (`/v1/timeseries`; API key required)
 - Default range: last 30 days
 - Reactive date range inputs that update the graph automatically
-- Light/dark theme toggle with persistence
+- Light/dark theme toggle with persistence (`class="dark"` on `<html>`, Tailwind `dark:` variants)
+- Styling: [Tailwind CSS](https://tailwindcss.com/) v3 (`tailwind.config.js`, `postcss.config.js`, directives in `src/styles.scss`)
 
 ## API key (never commit secrets)
 

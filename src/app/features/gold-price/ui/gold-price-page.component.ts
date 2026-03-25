@@ -8,7 +8,6 @@ import { GoldPriceStore } from '../state/gold-price.store';
   selector: 'app-gold-price-page',
   imports: [CommonModule, ReactiveFormsModule, DecimalPipe],
   templateUrl: './gold-price-page.component.html',
-  styleUrl: './gold-price-page.component.scss',
   providers: [GoldPriceStore]
 })
 export class GoldPricePageComponent {

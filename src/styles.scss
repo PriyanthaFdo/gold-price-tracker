@@ -1,40 +1,24 @@
-:root {
-  color-scheme: light;
-  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-  --bg-page: #f7f7fb;
-  --panel-bg: rgba(255, 255, 255, 0.76);
-  --card-bg: #ffffff;
-  --input-bg: #ffffff;
-  --panel-border: #e5e7eb;
-  --text-main: #111827;
-  --text-muted: #4b5563;
-  --grid-color: #e5e7eb;
-}
+@layer base {
+  html {
+    @apply antialiased;
+  }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg-page: #0b1020;
-  --panel-bg: rgba(12, 18, 36, 0.76);
-  --card-bg: #141d34;
-  --input-bg: #0f1629;
-  --panel-border: #25334f;
-  --text-main: #e5e7eb;
-  --text-muted: #94a3b8;
-  --grid-color: #24344f;
-}
+  body {
+    @apply m-0 min-h-screen font-sans text-slate-900 transition-colors;
+    @apply bg-slate-50;
+    background-image: radial-gradient(circle at 20% 5%, rgb(254 243 199 / 0.9) 0%, transparent 40%);
+  }
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: radial-gradient(circle at 20% 5%, #fef3c7 0%, transparent 40%), var(--bg-page);
-  color: var(--text-main);
-}
-
-:root[data-theme='dark'] body {
-  background: radial-gradient(circle at 20% 5%, rgba(245, 158, 11, 0.2) 0%, transparent 40%),
-    var(--bg-page);
+  html.dark body {
+    @apply bg-slate-950 text-slate-100;
+    background-image: radial-gradient(
+      circle at 20% 5%,
+      rgb(245 158 11 / 0.2) 0%,
+      transparent 40%
+    );
+  }
 }
