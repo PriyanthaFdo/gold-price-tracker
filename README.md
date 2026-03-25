@@ -15,6 +15,18 @@ Single-page Angular app that visualizes historical gold prices over time.
 
 For CI (e.g. GitHub Actions), inject the key via a **secret** variable and write `environment.secrets.ts` in a workflow step before `npm run build`, or use your platform’s recommended pattern for build-time env vars.
 
+## Source layout (Angular)
+
+This repo follows a small **layered + feature** layout common in Angular apps:
+
+| Area | Role |
+| --- | --- |
+| `app/core` | App-wide singletons (e.g. `ThemeService`). |
+| `app/shared` | Cross-cutting utilities with **no feature imports** (e.g. date range helpers). |
+| `app/features/<name>` | Vertical slice: **models**, **data** (repository / HTTP + DTOs), **state** (store / facade, signals & form wiring), **ui** (routed or embedded components). |
+
+The gold feature maps roughly to **Repository → Store (view-model) → View (component template)**.
+
 ## Run locally
 
 ```bash
