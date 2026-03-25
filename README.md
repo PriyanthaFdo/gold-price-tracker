@@ -12,7 +12,8 @@ Single-page Angular app that visualizes historical gold prices over time.
 
 1. Run `npm start` or `npm run build` once — this copies `src/environments/environment.secrets.example.ts` to `environment.secrets.ts` if it does not exist (the `.ts` file is gitignored).
 2. Put your [Metals.dev](https://metals.dev/) key in `src/environments/environment.secrets.ts` as `metalsApiKey`.
-3. Do not commit `environment.secrets.ts`. If a key was ever committed or pushed, **revoke it in the Metals.dev dashboard** and create a new key; rewriting git history does not guarantee the old key is gone from forks or backups.
+3. If Metals.dev `/timeseries` fails for a chunk, the app falls back to NBP gold price data (`api.nbp.pl`) and converts using Metals.dev `/latest` FX rates.
+4. Do not commit `environment.secrets.ts`. If a key was ever committed or pushed, **revoke it** and create a new key; rewriting git history does not guarantee the old key is gone from forks or backups.
 
 For CI (e.g. GitHub Actions), inject the key via a **secret** variable and write `environment.secrets.ts` in a workflow step before `npm run build`, or use your platform’s recommended pattern for build-time env vars.
 
