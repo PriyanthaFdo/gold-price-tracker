@@ -23,9 +23,35 @@
   font-size: clamp(1.4rem, 2.4vw, 2rem);
 }
 
+.panel-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.theme-toggle {
+  border: 1px solid var(--panel-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  border-radius: 0.65rem;
+  padding: 0.48rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  filter: brightness(0.97);
+}
+
 .panel-header p {
   margin: 0.5rem 0 0;
   color: var(--text-muted);
+}
+
+.panel-header a {
+  color: var(--text-main);
 }
 
 .filters {
@@ -33,6 +59,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(180px, 240px));
   gap: 0.9rem;
+}
+
+.filters-currency {
+  grid-column: 1 / -1;
+  max-width: min(100%, 420px);
 }
 
 .filters label {
@@ -45,12 +76,17 @@
   font-size: 0.9rem;
 }
 
-input[type='date'] {
+input[type='date'],
+select {
   border: 1px solid var(--panel-border);
   background: var(--input-bg);
   color: var(--text-main);
   border-radius: 0.65rem;
   padding: 0.55rem 0.7rem;
+}
+
+select {
+  cursor: pointer;
 }
 
 .stats-grid {

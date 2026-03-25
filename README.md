@@ -2,10 +2,18 @@
 
 Single-page Angular app that visualizes historical gold prices over time.
 
-- Data source: National Bank of Poland public API (`https://api.nbp.pl/api/cenyzlota`)
-- Default range: last 1 year
+- Data source: [Metals.dev](https://metals.dev/) (`/v1/timeseries`; API key required)
+- Default range: last 30 days
 - Reactive date range inputs that update the graph automatically
-- Light/dark theme based on browser/system preference
+- Light/dark theme toggle with persistence
+
+## API key (never commit secrets)
+
+1. Run `npm start` or `npm run build` once — this copies `src/environments/environment.secrets.example.ts` to `environment.secrets.ts` if it does not exist (the `.ts` file is gitignored).
+2. Put your [Metals.dev](https://metals.dev/) key in `src/environments/environment.secrets.ts` as `metalsApiKey`.
+3. Do not commit `environment.secrets.ts`. If a key was ever committed or pushed, **revoke it in the Metals.dev dashboard** and create a new key; rewriting git history does not guarantee the old key is gone from forks or backups.
+
+For CI (e.g. GitHub Actions), inject the key via a **secret** variable and write `environment.secrets.ts` in a workflow step before `npm run build`, or use your platform’s recommended pattern for build-time env vars.
 
 ## Run locally
 

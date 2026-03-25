@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "prestart": "node ./scripts/ensure-env-secrets.mjs",
+    "prebuild": "node ./scripts/ensure-env-secrets.mjs",
     "start": "ng serve",
     "build": "ng build",
     "build:gh-pages": "ng build --base-href /gold-price-tracker/",

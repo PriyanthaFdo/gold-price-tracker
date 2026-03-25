@@ -1,8 +1,10 @@
-import { CommonModule, DecimalPipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { CommonModule, DecimalPipe, DOCUMENT } from '@angular/common';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../environments/environment';
 
 interface GoldPoint {
   data: string;
@@ -14,6 +16,21 @@ interface DateRange {
   end: string;
 }
 
+interface MetalsDevDayRate {
+  date: string;
+  metals?: { gold?: number };
+  currencies?: Record<string, number>;
+}
+
+interface MetalsDevTimeseriesResponse {
+  status: 'success' | 'failure';
+  currency?: string;
+  unit?: string;
+  rates?: Record<string, MetalsDevDayRate>;
+  error_code?: number;
+  error_message?: string;
+}
+
 @Component({
   selector: 'app-root',
   imports: [CommonModule, ReactiveFormsModule, DecimalPipe],
@@ -22,16 +39,34 @@ interface DateRange {
 })
 export class App {
   private readonly http = inject(HttpClient);
-  private readonly apiBase = 'https://api.nbp.pl/api/cenyzlota';
+  private readonly document = inject(DOCUMENT);
+  private readonly metalsDevApiBase = 'https://api.metals.dev/v1';
+  /** Metals.dev timeseries allows at most 30 days per request. */
+  private readonly maxDaysPerTimeseriesRequest = 30;
+  private readonly themeStorageKey = 'theme-preference';
 
-  readonly maxDaysPerRequest = 367;
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly points = signal<GoldPoint[]>([]);
   readonly activeRange = signal<DateRange>(this.getDefaultRange());
+  readonly theme = signal<'light' | 'dark'>(this.getInitialTheme());
+
+  readonly currencyOptions = [
+    { code: 'LKR', label: 'LKR — Sri Lankan Rupee' },
+    { code: 'USD', label: 'USD — US Dollar' },
+    { code: 'EUR', label: 'EUR — Euro' },
+    { code: 'GBP', label: 'GBP — British Pound' },
+    { code: 'INR', label: 'INR — Indian Rupee' },
+    { code: 'AUD', label: 'AUD — Australian Dollar' },
+    { code: 'CAD', label: 'CAD — Canadian Dollar' },
+    { code: 'JPY', label: 'JPY — Japanese Yen' },
+    { code: 'CHF', label: 'CHF — Swiss Franc' }
+  ] as const;
 
   readonly startControl = new FormControl(this.activeRange().start, { nonNullable: true });
   readonly endControl = new FormControl(this.activeRange().end, { nonNullable: true });
+  readonly currencyControl = new FormControl('LKR', { nonNullable: true });
+  readonly isDarkTheme = computed(() => this.theme() === 'dark');
 
   readonly chartPoints = computed(() => this.createChartPoints(this.points()));
   readonly chartPath = computed(() => {
@@ -60,6 +95,8 @@ export class App {
   });
 
   constructor() {
+    this.applyTheme(this.theme());
+
     this.startControl.valueChanges
       .pipe(
         debounceTime(250),
@@ -74,7 +111,20 @@ export class App {
       )
       .subscribe(() => this.refreshData());
 
+    this.currencyControl.valueChanges
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged()
+      )
+      .subscribe(() => this.refreshData());
+
     this.refreshData();
+  }
+
+  toggleTheme(): void {
+    const nextTheme = this.theme() === 'dark' ? 'light' : 'dark';
+    this.theme.set(nextTheme);
+    this.applyTheme(nextTheme);
   }
 
   readonly yAxisLabels = computed(() => {
@@ -107,53 +157,126 @@ export class App {
     this.error.set(null);
     this.activeRange.set({ start, end });
 
-    const chunks = this.chunkDateRange(start, end, this.maxDaysPerRequest);
-    Promise.all(
-      chunks.map((chunk) => this.fetchChunk(chunk.start, chunk.end))
-    )
-      .then((responses) => {
-        const merged = responses.flat().sort((a, b) => a.data.localeCompare(b.data));
-        this.points.set(merged);
+    const accessKey = environment.metalsApiKey?.trim();
+    if (!accessKey) {
+      this.error.set('Set your Metals.dev API key in src/environments/environment.ts (metalsApiKey).');
+      this.points.set([]);
+      this.loading.set(false);
+      return;
+    }
+
+    const apiEnd = this.minDate(end, this.yesterdayDateString());
+    const apiStart = start > apiEnd ? apiEnd : start;
+
+    this.fetchMetalsSeries(accessKey, apiStart, apiEnd, this.currencyControl.value.trim().toUpperCase())
+      .then((series) => {
+        const filtered = series.filter((point) => point.data >= start && point.data <= end);
+        this.points.set(filtered);
       })
-      .catch(() => {
-        this.error.set('Unable to load gold prices for this range. Please try a different date range.');
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'Unable to load gold prices.';
+        this.error.set(msg);
         this.points.set([]);
       })
       .finally(() => this.loading.set(false));
   }
 
-  private fetchChunk(start: string, end: string): Promise<GoldPoint[]> {
-    const url = `${this.apiBase}/${start}/${end}/?format=json`;
-    return new Promise((resolve, reject) => {
-      this.http.get<GoldPoint[]>(url).subscribe({
-        next: (res) => resolve(res),
-        error: () => reject(new Error('request_failed'))
-      });
-    });
+  private async fetchMetalsSeries(
+    accessKey: string,
+    start: string,
+    end: string,
+    currency: string
+  ): Promise<GoldPoint[]> {
+    const chunks = this.chunkDateRange(start, end, this.maxDaysPerTimeseriesRequest);
+    const rows: GoldPoint[] = [];
+
+    for (const chunk of chunks) {
+      const params = new HttpParams()
+        .set('api_key', accessKey)
+        .set('start_date', chunk.start)
+        .set('end_date', chunk.end);
+
+      const res = await firstValueFrom(
+        this.http.get<MetalsDevTimeseriesResponse>(`${this.metalsDevApiBase}/timeseries`, {
+          params,
+          headers: { Accept: 'application/json' }
+        })
+      );
+
+      if (res.status !== 'success') {
+        const msg = res.error_message ?? 'Metals.dev request failed.';
+        throw new Error(msg);
+      }
+
+      const rates = res.rates ?? {};
+      for (const [date, day] of Object.entries(rates)) {
+        const goldUsd = day.metals?.gold;
+        if (typeof goldUsd !== 'number' || !Number.isFinite(goldUsd)) {
+          continue;
+        }
+
+        let price = goldUsd;
+        if (currency !== 'USD') {
+          const usdPerUnit = day.currencies?.[currency];
+          if (typeof usdPerUnit !== 'number' || usdPerUnit <= 0) {
+            continue;
+          }
+          price = goldUsd / usdPerUnit;
+        }
+
+        rows.push({ data: date, cena: price });
+      }
+    }
+
+    const byDate = new Map<string, number>();
+    for (const row of rows) {
+      byDate.set(row.data, row.cena);
+    }
+
+    return Array.from(byDate.entries())
+      .map(([data, cena]) => ({ data, cena }))
+      .sort((a, b) => a.data.localeCompare(b.data));
   }
 
   private chunkDateRange(start: string, end: string, chunkDays: number): DateRange[] {
     const ranges: DateRange[] = [];
-    let current = new Date(`${start}T00:00:00`);
-    const endDate = new Date(`${end}T00:00:00`);
+    let current = new Date(`${start}T00:00:00Z`);
+    const endDate = new Date(`${end}T00:00:00Z`);
 
     while (current <= endDate) {
       const chunkEnd = new Date(current);
-      chunkEnd.setDate(chunkEnd.getDate() + chunkDays - 1);
+      chunkEnd.setUTCDate(chunkEnd.getUTCDate() + chunkDays - 1);
       if (chunkEnd > endDate) {
         chunkEnd.setTime(endDate.getTime());
       }
 
       ranges.push({
-        start: this.toDateInput(current),
-        end: this.toDateInput(chunkEnd)
+        start: this.toDateInputUtc(current),
+        end: this.toDateInputUtc(chunkEnd)
       });
 
       current = new Date(chunkEnd);
-      current.setDate(current.getDate() + 1);
+      current.setUTCDate(current.getUTCDate() + 1);
     }
 
     return ranges;
+  }
+
+  private yesterdayDateString(): string {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - 1);
+    return this.toDateInputUtc(d);
+  }
+
+  private minDate(a: string, b: string): string {
+    return a < b ? a : b;
+  }
+
+  private toDateInputUtc(date: Date): string {
+    const y = date.getUTCFullYear();
+    const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(date.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 
   private createChartPoints(points: GoldPoint[]): Array<{ x: number; y: number }> {
@@ -182,8 +305,8 @@ export class App {
 
   private getDefaultRange(): DateRange {
     const end = new Date();
-    const start = new Date();
-    start.setFullYear(start.getFullYear() - 1);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - 30);
 
     return {
       start: this.toDateInput(start),
@@ -193,5 +316,19 @@ export class App {
 
   private toDateInput(date: Date): string {
     return date.toISOString().slice(0, 10);
+  }
+
+  private getInitialTheme(): 'light' | 'dark' {
+    const storedTheme = localStorage.getItem(this.themeStorageKey);
+    if (storedTheme === 'dark' || storedTheme === 'light') {
+      return storedTheme;
+    }
+
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  private applyTheme(theme: 'light' | 'dark'): void {
+    this.document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem(this.themeStorageKey, theme);
   }
 }

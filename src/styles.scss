@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
 
   --bg-page: #f7f7fb;
@@ -12,17 +12,16 @@
   --grid-color: #e5e7eb;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-page: #0b1020;
-    --panel-bg: rgba(12, 18, 36, 0.76);
-    --card-bg: #141d34;
-    --input-bg: #0f1629;
-    --panel-border: #25334f;
-    --text-main: #e5e7eb;
-    --text-muted: #94a3b8;
-    --grid-color: #24344f;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-page: #0b1020;
+  --panel-bg: rgba(12, 18, 36, 0.76);
+  --card-bg: #141d34;
+  --input-bg: #0f1629;
+  --panel-border: #25334f;
+  --text-main: #e5e7eb;
+  --text-muted: #94a3b8;
+  --grid-color: #24344f;
 }
 
 * {
@@ -35,9 +34,7 @@ body {
   color: var(--text-main);
 }
 
-@media (prefers-color-scheme: dark) {
-  body {
-    background: radial-gradient(circle at 20% 5%, rgba(245, 158, 11, 0.2) 0%, transparent 40%),
-      var(--bg-page);
-  }
+:root[data-theme='dark'] body {
+  background: radial-gradient(circle at 20% 5%, rgba(245, 158, 11, 0.2) 0%, transparent 40%),
+    var(--bg-page);
 }

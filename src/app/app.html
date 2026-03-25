@@ -1,9 +1,17 @@
 <main class="page">
   <section class="panel">
     <header class="panel-header">
-      <h1>Gold Price Tracker</h1>
+      <div class="panel-title-row">
+        <h1>Gold Price Tracker</h1>
+        <button type="button" class="theme-toggle" (click)="toggleTheme()">
+          {{ isDarkTheme() ? 'Switch to light' : 'Switch to dark' }}
+        </button>
+      </div>
       <p>
-        Daily gold prices from the National Bank of Poland public API. Default view shows the last year.
+        Gold spot prices from
+        <a href="https://metals.dev/" target="_blank" rel="noopener">Metals.dev</a>
+        (historical series in USD/troy oz via timeseries, converted with each day’s FX when needed). Default currency
+        is LKR; default range is the last 30 days.
       </p>
     </header>
 
@@ -16,18 +24,27 @@
         <span>End date</span>
         <input type="date" [formControl]="endControl" />
       </label>
+      <label class="filters-currency">
+        <span>Currency</span>
+        <select [formControl]="currencyControl">
+          @for (opt of currencyOptions; track opt.code) {
+            <option [value]="opt.code">{{ opt.label }}</option>
+          }
+        </select>
+      </label>
     </form>
 
     @if (stats(); as currentStats) {
       <section class="stats-grid">
         <article>
           <h2>Latest</h2>
-          <p>{{ currentStats.last | number: '1.2-2' }} PLN/g</p>
+          <p>{{ currentStats.last | number: '1.2-2' }} {{ currencyControl.value }}/oz</p>
         </article>
         <article>
           <h2>Change</h2>
           <p [class.negative]="currentStats.change < 0">
-            {{ currentStats.change >= 0 ? '+' : '' }}{{ currentStats.change | number: '1.2-2' }} PLN
+            {{ currentStats.change >= 0 ? '+' : '' }}{{ currentStats.change | number: '1.2-2' }}
+            {{ currencyControl.value }}
           </p>
         </article>
         <article>
@@ -70,8 +87,8 @@
     </section>
 
     <footer class="footer">
-      <span>Range: {{ activeRange().start }} to {{ activeRange().end }}</span>
-      <a href="https://api.nbp.pl/" target="_blank" rel="noopener">API: api.nbp.pl</a>
+      <span>Range: {{ activeRange().start }} to {{ activeRange().end }} · {{ currencyControl.value }}/oz</span>
+      <a href="https://metals.dev/docs" target="_blank" rel="noopener">Metals.dev documentation</a>
     </footer>
   </section>
 </main>
